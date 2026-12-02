@@ -218,33 +218,11 @@ function renderSvg(ins, theme) {
       `<rect x="${x.toFixed(1)}" y="${(base - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(10, bw / 2, h / 2).toFixed(1)}" fill="${hot ? "url(#hot)" : t.quiet}"/>`,
       `<text x="${(x + bw / 2).toFixed(1)}" y="${base + 24}" font-size="13.5" text-anchor="middle" fill="${t.muted}">${hot ? y.year : `'${String(y.year).slice(2)}`}</text>`
     );
-    if (!hot) {
-      out.push(
-        `<text x="${(x + bw / 2).toFixed(1)}" y="${(base - h - 7).toFixed(1)}" font-size="13" text-anchor="middle" fill="${t.muted}">${fmt(y.commits)}</text>`
-      );
-    }
+    // Count above every bar; the highlighted years get a slightly stronger label.
+    out.push(
+      `<text x="${(x + bw / 2).toFixed(1)}" y="${(base - h - 7).toFixed(1)}" font-size="13"${hot ? ' font-weight="600"' : ""} text-anchor="middle" fill="${hot ? t.text : t.muted}">${fmt(y.commits)}</text>`
+    );
   });
-
-  if (boomIdx > 0) {
-    // Snoozing over the quiet years
-    const quietEnd = cx + boomIdx * slot;
-    out.push(
-      `<text x="${((cx + quietEnd) / 2).toFixed(1)}" y="${(base - ch * 0.42).toFixed(1)}" font-size="22" text-anchor="middle" fill="${t.muted}">💤 <tspan font-style="italic">zzz</tspan></text>`
-    );
-    // The big moment
-    const b = ins.years[boomIdx];
-    const bx = cx + boomIdx * slot + slot / 2;
-    const by = base - barH(b.commits);
-    const lx = bx - 150;
-    const ly = by + 34;
-    const left = bx - bw / 2;
-    out.push(
-      `<text x="${lx}" y="${ly}" font-size="18" font-weight="700" text-anchor="end" fill="${t.text}">🤖 met my clanker</text>`,
-      `<text x="${lx}" y="${ly + 22}" font-size="14" text-anchor="end" fill="${t.muted}">${fmt(b.commits)} commits in ${b.year}${b.year === ins.thisYear ? " so far" : ""}</text>`,
-      `<path d="M${lx + 10} ${ly - 8} Q ${bx - 70} ${by - 14} ${left - 10} ${by + 6}" fill="none" stroke="${t.muted}" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 6"/>`,
-      `<path d="M${left - 20} ${by - 1} L ${left - 9} ${by + 6} L ${left - 18} ${by + 15}" fill="none" stroke="${t.muted}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
-    );
-  }
 
   out.push(`</svg>`);
   return out.join("\n");
