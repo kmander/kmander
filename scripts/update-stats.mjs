@@ -163,6 +163,15 @@ const THEMES = {
   },
 };
 
+// Tile icons: Lucide (https://lucide.dev), ISC licence. 24x24 outlines, inlined so the card needs no dependencies.
+const ICONS = {
+  rocket:
+    '<path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/>',
+  flame: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+};
+
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function renderSvg(ins, theme) {
@@ -178,10 +187,10 @@ function renderSvg(ins, theme) {
 
   // Tiles
   const tiles = [
-    { emoji: "🚀", big: fmt(ins.total), label: "commits" },
-    { emoji: "🔥", big: fmt(ins.streak), label: "day streak" },
-    { emoji: "🔒", big: fmt(ins.priv), label: "private repos" },
-    { emoji: "🌍", big: fmt(ins.pub), label: "public repos" },
+    { icon: "rocket", big: fmt(ins.total), label: "commits" },
+    { icon: "flame", big: fmt(ins.streak), label: "day streak" },
+    { icon: "lock", big: fmt(ins.priv), label: "private repos" },
+    { icon: "globe", big: fmt(ins.pub), label: "public repos" },
   ];
   const gap = 14;
   const tw = (W - 64 - gap * 3) / 4;
@@ -189,7 +198,7 @@ function renderSvg(ins, theme) {
     const x = 32 + i * (tw + gap);
     out.push(
       `<rect x="${x}" y="28" width="${tw}" height="126" rx="16" fill="${t.tiles[i]}"/>`,
-      `<text x="${x + 18}" y="72" font-size="34">${tile.emoji}</text>`,
+      `<g transform="translate(${x + 18} 46) scale(1.25)" fill="none" stroke="${t.text}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[tile.icon]}</g>`,
       `<text x="${x + 20}" y="118" font-size="38" font-weight="800" fill="${t.text}">${esc(tile.big)}</text>`,
       `<text x="${x + 20}" y="141" font-size="15" fill="${t.muted}">${esc(tile.label)}</text>`
     );
