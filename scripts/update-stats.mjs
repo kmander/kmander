@@ -177,7 +177,7 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 function renderSvg(ins, theme) {
   const t = THEMES[theme];
   const W = 880;
-  const H = 470;
+  const H = 432;
   const out = [];
   out.push(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">`,
@@ -197,18 +197,18 @@ function renderSvg(ins, theme) {
   tiles.forEach((tile, i) => {
     const x = 32 + i * (tw + gap);
     out.push(
-      `<rect x="${x}" y="28" width="${tw}" height="126" rx="16" fill="${t.tiles[i]}"/>`,
-      `<g transform="translate(${x + 18} 46) scale(1.25)" fill="none" stroke="${t.text}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[tile.icon]}</g>`,
-      `<text x="${x + 20}" y="118" font-size="38" font-weight="800" fill="${t.text}">${esc(tile.big)}</text>`,
-      `<text x="${x + 20}" y="141" font-size="15" fill="${t.muted}">${esc(tile.label)}</text>`
+      `<rect x="${x}" y="28" width="${tw}" height="88" rx="16" fill="${t.tiles[i]}"/>`,
+      `<g transform="translate(${x + tw - 48} 45) scale(1.25)" fill="none" stroke="${t.text}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[tile.icon]}</g>`,
+      `<text x="${x + 20}" y="74" font-size="${tile.big.length > 5 ? 31 : 38}" font-weight="800" fill="${t.text}">${esc(tile.big)}</text>`,
+      `<text x="${x + 20}" y="97" font-size="15" fill="${t.muted}">${esc(tile.label)}</text>`
     );
   });
 
   // Chart: one chunky bar per year
   const cx = 32;
   const cw = W - 64;
-  const base = 410;
-  const top = 210;
+  const base = 372;
+  const top = 172;
   const ch = base - top;
   const n = ins.years.length;
   const slot = cw / n;
@@ -217,7 +217,7 @@ function renderSvg(ins, theme) {
   const boomIdx = ins.years.findIndex((y) => y.year === ins.boom);
   const barH = (c) => Math.max(6, (c / max) * ch);
 
-  out.push(`<text x="${cx}" y="190" font-size="15" font-weight="600" fill="${t.muted}">Commits per year</text>`);
+  out.push(`<text x="${cx}" y="152" font-size="15" font-weight="600" fill="${t.muted}">Commits per year</text>`);
 
   ins.years.forEach((y, i) => {
     const hot = boomIdx !== -1 && i >= boomIdx;
