@@ -1,6 +1,6 @@
 ### Hi, I'm Keith 👋
 
-I can't code. At all. Everything gets built by me chatting with my clanker.
+I can't code. At all. Everything is built by chatting with Claude.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/stats-dark.svg">
