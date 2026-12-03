@@ -71,7 +71,7 @@ async function fetchRepos() {
           ${field}(login: $owner) {
             repositories(first: 100, after: $after, ownerAffiliations: OWNER) {
               pageInfo { hasNextPage endCursor }
-              nodes { isPrivate }
+              nodes { isPrivate isFork languages { totalSize } }
             }
           }
         }`,
@@ -102,6 +102,17 @@ async function loadData(now) {
 // ---------- Numbers ----------
 
 const fmt = (n) => Math.round(n).toLocaleString("en-GB");
+
+// Short form for big numbers: 1,412,345 -> "1.4M", 86,000 -> "86K".
+function compact(n) {
+  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "")}M`;
+  if (n >= 1e3) return `${Math.round(n / 1e3)}K`;
+  return fmt(n);
+}
+
+// Lines of code are estimated from GitHub's per-repo code size (which already leaves out
+// vendored, generated and docs files), at about 40 bytes per line. Forks aren't counted.
+const BYTES_PER_LINE = 40;
 
 function insights({ yearly, daily, repos }, now) {
   // Skip empty years before the first commit.
@@ -135,6 +146,7 @@ function insights({ yearly, daily, repos }, now) {
     thisYear: now.getUTCFullYear(),
     priv: repos.filter((r) => r.isPrivate).length,
     pub: repos.filter((r) => !r.isPrivate).length,
+    loc: repos.filter((r) => !r.isFork).reduce((a, r) => a + (r.languages?.totalSize || 0), 0) / BYTES_PER_LINE,
   };
 }
 
@@ -147,7 +159,7 @@ const THEMES = {
     text: "#f0f6fc",
     muted: "#9198a1",
     quiet: "#3a3f4b",
-    tiles: ["#2a1f3d", "#3a2418", "#16283a", "#16302a"],
+    tiles: ["#2a1f3d", "#3a2418", "#3a1a2c", "#16283a", "#16302a"],
     hotA: "#ff5f8f",
     hotB: "#ffb547",
   },
@@ -157,7 +169,7 @@ const THEMES = {
     text: "#1f2328",
     muted: "#59636e",
     quiet: "#d9dce3",
-    tiles: ["#f3ecff", "#fff1e6", "#e8f3ff", "#e6f7ef"],
+    tiles: ["#f3ecff", "#fff1e6", "#ffe8f0", "#e8f3ff", "#e6f7ef"],
     hotA: "#f43f74",
     hotB: "#ff9f1c",
   },
@@ -169,6 +181,7 @@ const ICONS = {
     '<path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/>',
   flame: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
 };
 
@@ -189,18 +202,19 @@ function renderSvg(ins, theme) {
   const tiles = [
     { icon: "rocket", big: fmt(ins.total), label: "commits" },
     { icon: "flame", big: fmt(ins.streak), label: "day streak" },
+    { icon: "code", big: compact(ins.loc), label: "lines of code" },
     { icon: "lock", big: fmt(ins.priv), label: "private repos" },
     { icon: "globe", big: fmt(ins.pub), label: "public repos" },
   ];
-  const gap = 14;
-  const tw = (W - 64 - gap * 3) / 4;
+  const gap = 12;
+  const tw = (W - 64 - gap * (tiles.length - 1)) / tiles.length;
   tiles.forEach((tile, i) => {
     const x = 32 + i * (tw + gap);
     out.push(
       `<rect x="${x}" y="28" width="${tw}" height="88" rx="16" fill="${t.tiles[i]}"/>`,
-      `<g transform="translate(${x + tw - 48} 45) scale(1.25)" fill="none" stroke="${t.text}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[tile.icon]}</g>`,
-      `<text x="${x + 20}" y="74" font-size="${tile.big.length > 5 ? 31 : 38}" font-weight="800" fill="${t.text}">${esc(tile.big)}</text>`,
-      `<text x="${x + 20}" y="97" font-size="15" fill="${t.muted}">${esc(tile.label)}</text>`
+      `<g transform="translate(${x + tw - 38} 50) scale(1.0)" fill="none" stroke="${t.text}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[tile.icon]}</g>`,
+      `<text x="${x + 16}" y="74" font-size="${tile.big.length > 4 ? 28 : 34}" font-weight="800" fill="${t.text}">${esc(tile.big)}</text>`,
+      `<text x="${x + 16}" y="97" font-size="14" fill="${t.muted}">${esc(tile.label)}</text>`
     );
   });
 
@@ -246,7 +260,7 @@ async function main() {
   for (const theme of Object.keys(THEMES)) {
     await writeFile(`${OUT_DIR}/stats-${theme}.svg`, renderSvg(ins, theme));
   }
-  console.log(`Done: ${fmt(ins.total)} commits, ${ins.streak}-day streak, ${ins.priv} private / ${ins.pub} public repos.`);
+  console.log(`Done: ${fmt(ins.total)} commits, ${ins.streak}-day streak, ${ins.priv} private / ${ins.pub} public repos, ~${compact(ins.loc)} lines of code.`);
 }
 
 main().catch((err) => {
